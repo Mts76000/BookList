@@ -48,6 +48,14 @@ RUN npm run db:seed:bundle
 
 # --- Runtime ---
 FROM base AS runner
+# Runtime hardening: pick up the Alpine security fixes published since the node image was
+# built, and drop npm/npx/corepack, which the app never runs at runtime (their bundled
+# dependencies, e.g. tar or undici, are what the image scanner keeps flagging).
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
